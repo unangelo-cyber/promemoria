@@ -18,7 +18,12 @@ object Scheduler {
             c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         // setAlarmClock e' preciso e non richiede permessi speciali
-        am.setAlarmClock(AlarmManager.AlarmClockInfo(r.time, show), alarmIntent(c, r.id))
+        try {
+            am.setAlarmClock(AlarmManager.AlarmClockInfo(r.time, show), alarmIntent(c, r.id))
+        } catch (e: SecurityException) {
+            // permesso allarmi esatti negato: ripiego con allarme non esatto
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, r.time, alarmIntent(c, r.id))
+        }
     }
 
     fun cancel(c: Context, id: Int) {
