@@ -13,8 +13,10 @@ class AlarmReceiver : BroadcastReceiver() {
         val id = i.getIntExtra("id", -1)
         val r = Store.get(c, id) ?: return
         val nm = c.getSystemService(NotificationManager::class.java)
+        // suono gestito dal popup stesso: canale senza suono per evitare il doppione
         nm.createNotificationChannel(
-            NotificationChannel("promemoria", "Promemoria", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel("promemoria2", "Promemoria", NotificationManager.IMPORTANCE_HIGH)
+                .apply { setSound(null, null) }
         )
         val full = PendingIntent.getActivity(
             c, id,
@@ -23,7 +25,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val n = Notification.Builder(c, "promemoria")
+        val n = Notification.Builder(c, "promemoria2")
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(r.title)
             .setContentText("Promemoria")

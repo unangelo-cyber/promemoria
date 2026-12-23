@@ -3,6 +3,10 @@ package com.example.promemoria
 import android.app.Activity
 import android.app.NotificationManager
 import android.graphics.Color
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.os.Handler
+import android.os.Looper
 import android.os.Bundle
 import android.text.format.DateFormat
 import android.view.Gravity
@@ -12,6 +16,37 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 class ReminderActivity : Activity() {
+    private var player: MediaPlayer? = null
+    private val handler = Handler(Looper.getMainLooper())
+    private var plays = 0
+
+    /** Suona subito, poi si ripete ogni 8 secondi (max 5 volte) finche' non rispondi. */
+    private fun playChime() {
+        if (plays >= 5 || isFinishing) return
+        plays++
+        try {
+            player?.release()
+            player = MediaPlayer.create(
+                this, R.raw.reminder,
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+                (getSystemService(AUDIO_SERVICE) as android.media.AudioManager).generateAudioSessionId()
+            )
+            player?.start()
+        } catch (_: Throwable) {
+        }
+        handler.postDelayed({ playChime() }, 8_000)
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        player?.release()
+        player = null
+        super.onDestroy()
+    }
+
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         val id = intent.getIntExtra("id", -1)
@@ -63,5 +98,6 @@ class ReminderActivity : Activity() {
         root.addView(btn("+1 ora") { snooze(60 * 60_000L) })
         root.addView(btn("+1 giorno") { snooze(24 * 60 * 60_000L) })
         setContentView(root)
+        playChime()
     }
 }
